@@ -1,4 +1,3 @@
-================================================================================
 WORDZILLA - WEB COMPONENT TRÒ CHƠI LUYỆN PHẢN XẠ TỪ VỰNG TIẾNG ANH
 Phiên bản phát hành: v4.1.1220 (RTM / FRV - Release to Manufacturing)
 Hạng mục: Đồ Án Cơ Sở - Kiến Trúc Web Component, PHP 8.3 & MySQL 8.0
