@@ -13,11 +13,13 @@ import { WordzillaDropEngine } from './wz_word_drop.js';
 import { WZ_DICTIONARY } from './wz_dictionary.js';
 import { WordzillaInstructionBook } from './wz_instruction_book.js';
 import { WordzillaComboController } from './wz_combo.js'; //[UPDATE]: TÍNH ĐIỂM THEO COMBO
+import { WordzillaDebugLogger } from './wz_debug_logger.js'; //[UPDATE]: debug dữ liệu để dev có thể theo dõi dòng hoạt động và khắc phục cần thiết
 
 document.addEventListener('DOMContentLoaded', () => {
   initFloraWindPhysics({ amplitude: 4, period: 4 });
 
   const comboController = new WordzillaComboController(); // [UPDATE FUNCTION] TÍNH ĐIỂM THEO COMBO
+  const wzLogger = new WordzillaDebugLogger(); // [UPDATE FUNCTION]: ghi dấu vết của file vào .txt
   const instructionBook = new WordzillaInstructionBook(); // [UPDATE FUNCTION] TÍNH NĂNG SÁCH HƯỚNG DẪN
   const slideManager = new WordzillaSlideManager('#wz-ui-root');
   const dropEngine = new WordzillaDropEngine('#wz-playfield', { bottomLimitPx: 140 });
@@ -143,6 +145,48 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentDifficulty = 'easy';
   let isGameOver = false;
   let gameOverTimers = [];
+
+  /**
+   * @module      SaveSessionDatabaseBridge
+   * @doclogger   - Mục đích: Đẩy kết quả ván chơi (tên, độ khó, điểm, số từ, trạng thái)
+   *                sang API PHP (api/wz_score_api.php) để lưu vào MySQL.
+   *              - keepalive: true giúp trình duyệt đảm bảo gói tin gửi trọn vẹn
+   *                ngay cả khi người chơi bấm thoát màn hình đột ngột.
+   */
+  const saveSessionToDatabase = async (playStatus = 'gameover') => {
+    const traceText = wzLogger.flushSummary({
+      playerName: currentPlayerName,
+      difficulty: currentDifficulty,
+      score: playStatus === 'abandoned' ? null : currentScore,
+      wordsSolved: solvedWordsCount,
+      playStatus
+    });
+
+    try {
+      const response = await fetch('./api/wz_score_api.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          player_name: currentPlayerName,
+          difficulty: currentDifficulty,
+          score: playStatus === 'abandoned' ? null : currentScore,
+          words_solved: solvedWordsCount,
+          play_status: playStatus,
+          debug_trace: traceText
+        })
+      });
+      const result = await response.json();
+      if (result.status === 'ok') {
+        wzLogger.record('DB_SAVE', `Đã ghi MySQL thành công -> Bản ghi #${result.session_id}`);
+      } else {
+        wzLogger.record('ERROR', `API từ chối lưu: ${result.message}`);
+      }
+    } catch (err) {
+      wzLogger.record('ERROR', `Mất kết nối PHP/MySQL: ${err.message}`);
+    }
+  };
+
   /**
    * @doclogger Dừng âm thanh Game Over & xóa sạch timer hiệu ứng nếu người chơi bấm nút sớm
    */
@@ -375,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const triggerGameOver = () => {
     if (isGameOver) return;
     isGameOver = true;
+    saveSessionToDatabase('gameover'); // @doclogger Ghi nhận kết quả ván hoàn tất vào MySQL
 
     // 1. Đóng băng toàn bộ thẻ từ còn lại & khóa ô nhập liệu
     dropEngine.freeze();
@@ -428,6 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const nextLives = currentLives - 1;
     const lostFlowerIndex = nextLives; // Tắt từ phải sang trái: 2 -> 1 -> 0
     updateLivesUI(nextLives, { lostIndex: lostFlowerIndex });
+    wzLogger.record('LIFE_LOST', `Rớt 1 từ -> Còn ${nextLives}/${MAX_LIVES} hoa đỏ`);
 
     if (nextLives === 0) {
       triggerGameOver();
@@ -494,6 +540,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     dropEngine.startDictionaryGame(filteredPool, modeConfig[activeDiff]);
+    
+    //UPDATE: LOG LẠI TÌNH TRẠNG CHƠI GAME
+    wzLogger.startSession({
+      playerName: currentPlayerName,
+      difficulty: activeDiff,
+      poolSize: filteredPool.length
+    });
   };
 
   slideManager.onGameStart = (sessionInfo) => startMatchSession(sessionInfo);
@@ -524,6 +577,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const SPEED_UP_MILESTONE = 12; // Mốc 12 từ gõ đúng sẽ tăng nhích tốc độ +0.05x
       solvedWordsCount += 1;
+      wzLogger.record(
+        'WORD_OK',
+        `Từ #${solvedWordsCount}: "${result.word || ''}" (+${result.points}đ | Tổng: ${currentScore}đ | Combo: ${comboController.streakCount})`
+      );
+
       console.log(
         `[WORDZILLA - COUNTER] Đã phá: ${solvedWordsCount} từ | Combo: ${comboController.streakCount} (x${comboController.getHiddenMultiplier()})`
       );
@@ -541,6 +599,11 @@ document.addEventListener('DOMContentLoaded', () => {
    *              Dọn sạch sân chơi -> ẩn tức thì HUD -> thu tường xanh Sky Steel về Slide 1.
    */
   const returnToMainMenu = () => {
+    // @doclogger Ghi nhận 'abandoned' TRƯỚC khi switchToMenuBgm() tắt cờ isInGameplay
+    if (isInGameplay && !isGameOver) {
+      saveSessionToDatabase('abandoned');
+    }
+
     comboController.hide(); 
     comboController.reset();
     resetGameOverState();

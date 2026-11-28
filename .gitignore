@@ -1,0 +1,9 @@
+logs/
+# Log debug sinh ra lúc chơi thử trên máy cá nhân
+logs/*.txt
+!logs/.gitkeep
+
+# File tạm hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/

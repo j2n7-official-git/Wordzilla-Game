@@ -1,0 +1,48 @@
+# ============================================================================
+# @file        docker-compose.yml
+# @project     WORDZILLA (Web Component - Đồ Án Cơ Sở)
+# @doclogger   - Mục đích: Chạy độc lập PHP 8.3-Apache + MySQL 8.0, tự nạp
+#                sql/wz_sql_TableInitiation.sql và đồng bộ thư mục logs/ ra
+#                máy host Windows để debug trực tiếp.
+# ============================================================================
+services:
+  wz-db:
+    image: mysql:8.0
+    container_name: wordzilla_db
+    restart: unless-stopped
+    command: --default-time-zone='+07:00'
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: wordzilla_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - wz_mysql_data:/var/lib/mysql
+      - ./sql/wz_sql_TableInitiation.sql:/docker-entrypoint-initdb.d/1_init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  wz-web:
+    build: .
+    container_name: wordzilla_web
+    restart: unless-stopped
+    depends_on:
+      wz-db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: wz-db
+      DB_PORT: 3306
+      DB_NAME: wordzilla_db
+      DB_USER: root
+      DB_PASS: root
+    volumes:
+      - ./logs:/var/www/html/logs
+      - ./api:/var/www/html/api
+
+volumes:
+  wz_mysql_data:

@@ -368,7 +368,8 @@ export class WordzillaDropEngine {
       const chainDelay = this.activeCards.length === 0 ? 0.12 : 0.45;
       this.spawnTimer = Math.min(this.spawnTimer, chainDelay);
 
-      return { matched: true, points: earnedPoints };
+      // @doclogger Trả kèm rawAnswer để wzDebugLogger ghi lại đúng từ vựng người chơi vừa giải
+      return { matched: true, points: earnedPoints, word: targetCard.rawAnswer };
     }
 
     return { matched: false, points: 0 };
