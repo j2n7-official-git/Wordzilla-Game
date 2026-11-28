@@ -14,7 +14,6 @@ Trước khi mở giao diện trò chơi trên trình duyệt, người vận h�
 Nếu trình duyệt mở trực tiếp tệp HTML mà không bật một trong hai dịch vụ nền nêu trên, phần giao diện và động cơ vật lý phía trình duyệt vẫn hoạt động bình thường nhưng tính năng lưu điểm số vào cơ sở dữ liệu cùng bộ ghi nhật ký chẩn đoán phía máy chủ sẽ không thể thực thi. Trong định hướng phát triển tiếp theo, nhóm tác giả kỳ vọng sẽ hoàn thiện lớp xác thực tài khoản người dùng, tối ưu bảo mật API và đưa WordZilla lên máy chủ công khai để cộng đồng sinh viên có thể truy cập luyện tập trực tuyến mọi lúc, mọi nơi.
 
 
-================================================================================
 PHẦN 1: HƯỚNG DẪN CHƠI CHI TIẾT DÀNH CHO NGƯỜI DÙNG (PLAYER USER MANUAL)
 ================================================================================
 
@@ -44,7 +43,6 @@ Ngay khi trận đấu bắt đầu, các tấm thẻ gỗ lần lượt thả r
 - Thoát giữa chừng và màn hình Game Over: Nếu bấm nút thoát ở góc dưới bên trái trong lúc đang chơi, một hộp thoại xác nhận sẽ bật lên để tránh thao tác bấm nhầm; nếu xác nhận thoát, phiên chơi sẽ được lưu vào hệ thống dưới trạng thái thoát ngang và không tính điểm xếp hạng. Ngược lại, khi cả 3 bông hoa đỏ đều chuyển sang màu xám, màn hình tổng kết Game Over sẽ thả rơi từ trên xuống, công bố tổng số từ giải đúng và tổng điểm đạt được, cho phép người chơi chọn Chơi lại ngay lập tức hoặc Thoát về sảnh chính.
 
 
-================================================================================
 PHẦN 2: KIẾN TRÚC TỔNG THỂ VÀ HƯỚNG DẪN VẬN HÀNH DÀNH CHO DEVELOPER
 ================================================================================
 
@@ -109,7 +107,6 @@ Module này điều khiển toàn bộ vòng đời của màn hình chờ Slide
 - Xử lý an toàn phía máy chủ (api/wz_score_api.php): Tự động nhận diện hạ tầng đang chạy là Docker hay Laragon thông qua biến môi trường DB_HOST để nạp chuỗi kết nối tương ứng. Sử dụng thư viện PDO với chế độ Prepared Statements để ngăn chặn tuyệt đối lỗ hổng SQL Injection, phân tách rạch ròi logic lưu điểm ván hoàn tất với ván bỏ dở, đồng thời ghi nối tiếp nhật ký chi tiết ra tệp logs/wz_debug_YYYY-MM-DD.txt kèm khóa ghi tệp LOCK_EX.
 
 
-================================================================================
 PHẦN 3: HƯỚNG DẪN TRIỂN KHAI HẠ TẦNG VÀ QUẢN TRỊ DỮ LIỆU CHO DEVELOPER
 ================================================================================
 
@@ -138,7 +135,6 @@ Sau khi kết nối thành công, nhà phát triển có thể sử dụng các 
   SELECT id, player_name, difficulty, score, words_solved, played_at FROM wz_game_sessions WHERE play_status = 'gameover' AND difficulty = 'easy' ORDER BY score DESC, words_solved DESC;
 
 
-================================================================================
 PHẦN 4: CẤU TRÚC THƯ MỤC DỰ ÁN (PROJECT DIRECTORY TREE)
 ================================================================================
 
